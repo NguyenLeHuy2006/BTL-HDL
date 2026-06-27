@@ -1,0 +1,111 @@
+\section{Lý thuyết sơ lược về sản phẩm và tính năng ứng dụng thực tế}
+
+\subsection{Lý thuyết sơ lược về RISC CPU}
+RISC (Reduced Instruction Set Computer - Máy tính với tập lệnh đơn giản hóa) là một kiến trúc thiết kế vi xử lý tập trung vào việc tối ưu hóa và giảm thiểu số lượng các câu lệnh cơ bản. Khác với kiến trúc CISC (Complex Instruction Set Computer) vốn bao gồm nhiều lệnh phức tạp, RISC CPU sử dụng một tập lệnh nhỏ gọn, có độ dài cố định, giúp việc giải mã lệnh (instruction decode) diễn ra nhanh chóng và đơn giản hơn.
+
+Trong đề tài này, RISC CPU được thiết kế là một bộ vi xử lý đơn giản hoạt động dựa trên mô hình máy trạng thái hữu hạn (FSM - Finite State Machine) gồm 8 trạng thái. Kiến trúc của hệ thống mang nét đặc trưng của cấu trúc Von Neumann cải tiến, nơi bộ nhớ (Memory) được chia sẻ chung cho cả việc lưu trữ lệnh (Instruction) và dữ liệu (Data), nhưng luồng đọc/ghi được điều phối chặt chẽ qua từng chu kỳ xung nhịp (clock cycle) để tránh xung đột dữ liệu. CPU hỗ trợ xử lý dữ liệu 32-bit với định dạng câu lệnh bao gồm 3-bit Opcode (chỉ định 8 loại phép toán) và 5-bit Operand (truy xuất 32 không gian địa chỉ).
+
+\subsection{Ứng dụng thực tế của vi xử lý RISC}
+Nhờ vào kiến trúc tối giản, các vi xử lý RISC mang lại ưu điểm vượt trội về diện tích, khả năng tiêu thụ năng lượng thấp và hiệu suất hoạt động ổn định. Một số ứng dụng thực tế tiêu biểu bao gồm:
+\begin{itemize}
+    \item \textbf{Hệ thống nhúng (Embedded Systems) và Vi điều khiển (Microcontrollers):} Các bộ vi xử lý cốt lõi trong các vi điều khiển như AVR, PIC, hay ARM Cortex-M đều mang nền tảng kiến trúc RISC, được ứng dụng rộng rãi trong các thiết bị điện tử gia dụng, hệ thống điều khiển tự động hóa và thiết bị đo lường.
+    \item \textbf{Thiết bị Internet vạn vật (IoT - Internet of Things):} Với yêu cầu khắt khe về năng lượng (thường chạy bằng pin), vi xử lý RISC là sự lựa chọn tối ưu cho các cảm biến thông minh, thiết bị đeo (wearables), và các module truyền thông không dây nhỏ gọn.
+    \item \textbf{Thiết kế ASIC (Application-Specific Integrated Circuit) chuyên biệt:} Mã nguồn RTL của các RISC CPU đơn giản thường được tùy biến và tích hợp thành các bộ điều khiển phụ (coprocessor) trong các SoC (System on Chip) phức tạp để xử lý các tác vụ cụ thể nhằm giảm tải cho nhân CPU chính.
+\end{itemize}
+
+\section{Thiết kế}
+
+\subsection{Sơ đồ khối hệ thống (Block Diagram)}
+Hệ thống RISC CPU được thiết kế và kết nối đồng bộ thông qua các bus dữ liệu, bus địa chỉ và các đường tín hiệu điều khiển. Cấu trúc tổng thể được minh họa trong sơ đồ dưới đây.
+
+% Ghi chú: Nhớ thay tên file ảnh "sodo.png" bằng tên file ảnh sơ đồ thực tế của bạn trong thư mục chứa file tex.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/full_diagram.drawio.png}
+    \caption{Sơ đồ khối tổng thể của RISC CPU}
+    \label{fig:block_diagram}
+\end{figure}
+
+\subsection{Các khối chức năng và luồng hoạt động}
+Dựa trên sơ đồ thiết kế (Hình \ref{fig:block_diagram}), hệ thống bao gồm 7 khối chức năng chính được kết nối chặt chẽ với nhau:
+
+\begin{enumerate}
+    \item \textbf{Program Counter (PC):} 
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/PC.drawio .png}
+    \caption{Sơ đồ khối của Program Counter}
+    \label{fig:block_diagram}
+\end{figure}
+    \begin{itemize}
+        \item \textit{Chức năng:} Bộ đếm chương trình có nhiệm vụ lưu trữ và cung cấp địa chỉ của câu lệnh tiếp theo sẽ được nạp.
+        \item \textit{Hoạt động:} Nhận tín hiệu điều khiển \texttt{inc\_pc} để tăng giá trị địa chỉ lên 1 thông qua một bộ cộng (Adder) nội bộ. Khi có lệnh nhảy (như JMP), PC nhận tín hiệu \texttt{ld\_pc} để nạp trực tiếp địa chỉ mới từ bộ mở rộng (\texttt{zero\_ext}) của tập lệnh.
+    \end{itemize}
+    
+    \item \textbf{Instruction Register (IR):}
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/IR.drawio.png}
+    \caption{Sơ đồ khối của Instruction Register}
+    \label{fig:block_diagram}
+\end{figure}
+
+    \begin{itemize}
+        \item \textit{Chức năng:} Thanh ghi lệnh chịu trách nhiệm lưu trữ mã lệnh vừa được đọc ra từ bộ nhớ.
+        \item \textit{Hoạt động:} Khi có tín hiệu \texttt{ld\_ir}, IR lấy dữ liệu 32-bit từ Memory. Sau đó, nó phân tách dữ liệu thành 2 phần: \texttt{opcode [2:0]} được gửi trực tiếp đến khối Control để giải mã, và phần toán hạng \texttt{[4:0]} được đưa qua mạch mở rộng số không (\texttt{zero\_ext}) để tạo thành địa chỉ/dữ liệu 32-bit gửi đến Mux và PC.
+    \end{itemize}
+    
+    \item \textbf{Address Multiplexer (Address Mux):}
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/AM.drawio.png}
+    \caption{Sơ đồ khối của Address Multiplexer}
+    \label{fig:block_diagram}
+\end{figure}
+    \begin{itemize}
+        \item \textit{Chức năng:} Điều phối đường truyền địa chỉ truy cập bộ nhớ.
+        \item \textit{Hoạt động:} Dựa vào tín hiệu lựa chọn \texttt{sel} từ khối Control, Mux sẽ xuất ra địa chỉ lấy từ khối PC (trong giai đoạn nạp lệnh - Instruction Fetch) hoặc địa chỉ lấy từ phần toán hạng của lệnh hiện tại (trong giai đoạn thực thi với Memory - Operand Fetch / Store).
+    \end{itemize}
+    
+    \item \textbf{Memory (Bộ nhớ):}
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/_Memory.drawio.png}
+    \caption{Sơ đồ khối của Memory}
+    \label{fig:block_diagram}
+\end{figure}
+    \begin{itemize}
+        \item \textit{Chức năng:} Bộ nhớ dữ liệu và chương trình dùng chung, sử dụng một cổng dữ liệu hai chiều (Single bidirectional data port).
+        \item \textit{Hoạt động:} Dựa trên địa chỉ đầu vào (\texttt{address}), khối bộ nhớ sẽ xuất dữ liệu ra bus \texttt{[31:0]} (cho IR hoặc ALU) khi tín hiệu \texttt{rd} được kích hoạt; hoặc ghi dữ liệu từ \texttt{write\_data} vào bộ nhớ khi tín hiệu \texttt{wr} được kích hoạt.
+    \end{itemize}
+    
+    \item \textbf{ALU (Arithmetic Logic Unit):}
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/ALU.drawio.png}
+    \caption{Sơ đồ khối của Arithmetic Logic Unit}
+    \label{fig:block_diagram}
+\end{figure}
+    \begin{itemize}
+        \item \textit{Chức năng:} Đơn vị xử lý số học và logic cốt lõi của hệ thống.
+        \item \textit{Hoạt động:} Nhận hai luồng dữ liệu 32-bit đầu vào từ \texttt{Memory} và \texttt{Accumulator Register}, cùng với mã thao tác \texttt{opcode [2:0]}. ALU thực hiện các phép toán (ADD, AND, XOR, v.v.) và xuất kết quả trở lại Accumulator. Đồng thời, ALU cung cấp tín hiệu cờ bất đồng bộ \texttt{is\_zero} phản hồi về Control để xử lý các lệnh rẽ nhánh có điều kiện (SKZ).
+    \end{itemize}
+    
+    \item \textbf{Accumulator Register (AC):}
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/AC.drawio.png}
+    \caption{Sơ đồ khối của Accumulator Register}
+    \label{fig:block_diagram}
+\end{figure}
+    \begin{itemize}
+        \item \textit{Chức năng:} Thanh ghi tích lũy dùng để chứa kết quả trung gian từ ALU để phục vụ cho các phép toán tiếp theo hoặc ghi ra bộ nhớ.
+        \item \textit{Hoạt động:} Cập nhật giá trị từ đầu ra của ALU khi tín hiệu \texttt{ld\_ac} được kích hoạt ở sườn lên của xung nhịp. Giá trị của thanh ghi này cũng được đưa ngược về tín hiệu \texttt{write\_data} của Memory để thực thi lệnh lưu trữ (STO).
+    \end{itemize}
+    
+    \item \textbf{Control Unit (Controller):}
+    \begin{itemize}
+        \item \textit{Chức năng:} Bộ điều khiển trung tâm, hoạt động như một FSM 8 trạng thái.
+        \item \textit{Hoạt động:} Nhận tín hiệu đầu vào gồm \texttt{opcode [2:0]} từ IR, tín hiệu cờ \texttt{is\_zero} từ ALU, xung \texttt{clk} và \texttt{rst}. Dựa vào sơ đồ trạng thái hiện tại, khối Control xuất ra 9 tín hiệu điều khiển (\texttt{sel, rd, ld\_ir, halt, inc\_pc, ld\_ac, ld\_pc, wr, data\_e}) để định tuyến dữ liệu trên toàn bộ sơ đồ datapath và quyết định thao tác ở mỗi chu kỳ xung nhịp.
+    \end{itemize}
+\end{enumerate}

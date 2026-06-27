@@ -1,0 +1,52 @@
+\subsection{Bộ điều khiển (Control Unit - Controller)}
+Bộ điều khiển là thành phần quan trọng nhất, đóng vai trò "bộ não" điều phối toàn bộ hoạt động của CPU. Trong thiết kế này, Controller được hiện thực hóa dưới dạng một Máy trạng thái hữu hạn (FSM) loại Moore với 8 trạng thái hoạt động liên tục.
+
+\begin{itemize}
+    \item \textbf{Trạng thái nạp lệnh (Phase 1):} Bao gồm \texttt{INST\_ADDR}, \texttt{INST\_FETCH}, \texttt{INST\_LOAD}. CPU thực hiện trỏ địa chỉ vào bộ nhớ, đọc mã lệnh và nạp vào thanh ghi IR.
+    \item \textbf{Trạng thái giải mã và chuẩn bị (Phase 2):} Trạng thái \texttt{IDLE} và \texttt{OP\_ADDR} cho phép hệ thống ổn định dữ liệu và tính toán địa chỉ toán hạng (Operand Address). Tại đây, PC cũng được tăng giá trị để chuẩn bị cho lệnh kế tiếp.
+    \item \textbf{Trạng thái thực thi (Phase 3):} Bao gồm \texttt{OP\_FETCH}, \texttt{ALU\_OP} và \texttt{STORE}. Tùy thuộc vào \texttt{opcode} từ IR, bộ điều khiển sẽ kích hoạt ALU thực hiện tính toán, nạp dữ liệu vào Accumulator hoặc ghi kết quả ngược lại Memory.
+\end{itemize}
+
+\section{Hiện thực thiết kế}
+
+\subsection{Sơ đồ trạng thái của FSM (State Diagram)}
+Máy trạng thái của Controller được thiết kế để hoạt động tuần tự nhằm đảm bảo tính đồng bộ của dữ liệu trên bus. Mọi sự chuyển đổi trạng thái đều diễn ra ở sườn lên của xung nhịp (\texttt{posedge clk}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Images/fsm_state_diagram.png}
+    \caption{Sơ đồ chuyển trạng thái (State Diagram) của khối Controller}
+    \label{fig:state_diagram}
+\end{figure}
+
+Sơ đồ trên minh họa chu kỳ 8 bước. Đặc biệt, tại trạng thái \texttt{OP\_ADDR}, nếu nhận mã lệnh \texttt{HLT (000)}, tín hiệu \texttt{halt} sẽ được kích hoạt để dừng toàn bộ hoạt động của hệ thống.
+
+\subsection{Lưu đồ thuật toán xử lý hệ thống (Flow-chart)}
+Lưu đồ dưới đây thể hiện luồng xử lý logic từ lúc CPU bắt đầu chạy (\texttt{Start}) cho đến khi giải mã và thực thi các nhánh lệnh cụ thể.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Images/system_flowchart.png}
+    \caption{Lưu đồ thuật toán xử lý lệnh của RISC CPU}
+    \label{fig:flowchart}
+\end{figure}
+
+\subsection{Hiện thực mã nguồn Verilog}
+Thiết kế được hiện thực theo phong cách RTL (Register-Transfer Level) sử dụng ngôn ngữ Verilog HDL.
+
+\subsubsection{Cấu trúc khối Controller}
+Khối Controller được hiện thực bằng mô hình 3-always block để tách biệt logic chuyển trạng thái và logic xuất tín hiệu điều khiển:
+\begin{itemize}
+    \item \textbf{Always block 1:} Cập nhật trạng thái hiện tại (\texttt{current\_state}) theo xung nhịp.
+    \item \textbf{Always block 2:} Xác định trạng thái kế tiếp (\texttt{next\_state}) dựa trên vòng lặp 8 bước.
+    \item \textbf{Always block 3:} Giải mã tổ hợp để xuất 9 tín hiệu điều khiển dựa trên \texttt{current\_state} và \texttt{opcode}.
+\end{itemize}
+
+\subsubsection{Tích hợp Top Module và xử lý Bus hai chiều}
+Khối \texttt{risc\_cpu} đóng vai trò kết nối các module thành phần. Điểm kỹ thuật quan trọng nhất trong khâu hiện thực là việc xử lý cổng \texttt{inout data} của Memory. Một bộ đệm ba trạng thái (Tri-state buffer) đã được sử dụng:
+\begin{itemize}
+    \item Khi tín hiệu \texttt{data\_e = 1} (Lệnh \texttt{STO}): Dữ liệu từ Accumulator/ALU được đẩy ra bus để ghi vào Memory.
+    \item Khi \texttt{data\_e = 0}: Bus được đưa về trạng thái trở kháng cao (\texttt{high-Z}), cho phép Memory xuất dữ liệu lên bus để CPU đọc.
+\end{itemize}
+
+Mã nguồn chi tiết và các kết quả mô phỏng dạng sóng (Waveform) sẽ được trình bày cụ thể trong phần Kiểm thử và Đánh giá.
